@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8"/>
+    <title>导入中国联通脚本</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <script>
+        // 自动对中文文件名做 URL 编码，再拼装成 Scripting 导入协议
+        const rawUrl = encodeURI("https://raw.githubusercontent.com/qi1eat9fat/qi/main/scripting/中国联通.scripting");
+        const importLink = "scripting://import_scripts?urls=" + encodeURIComponent(JSON.stringify([rawUrl]));
+
+        window.location.href = importLink;
+        window.addEventListener("DOMContentLoaded", () => {
+            const link = document.getElementById("manual-link");
+            if (link) link.href = importLink;
+        });
+    </script>
+</head>
+<body>
+<p>正在打开 Scripting 导入 <b>中国联通</b> 脚本…</p>
+<p>如未自动跳转，请手动点击：<a id="manual-link" href="#">点此导入</a></p>
+</body>
+</html>
