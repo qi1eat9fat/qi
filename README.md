@@ -6,7 +6,7 @@
 
 | 目录 | 说明 |
 | --- | --- |
-| [`rules/`](./rules) | 自用代理直连分流规则（`.list` / Clash `.yml`） |
+| [`rules/`](./rules) | 自用代理直连分流规则（`.list`，通用 / Mihomo `format: text`） |
 | [`scripting/`](./scripting) | iOS Scripting App 小组件归档与 GitHub Pages 一键导入页 |
 | [`substore/`](./substore) | Sub-Store 覆写脚本与 Mihomo (Clash.Meta) 配置模板 |
 | [`vps/`](./vps) | Linux VPS 初始化与宝塔面板快捷配置脚本 |
@@ -17,8 +17,7 @@
 
 | 文件 | 用途 | Raw 链接 |
 | --- | --- | --- |
-| [`rules/qi-direct.list`](./rules/qi-direct.list) | 通用直连规则列表 | [Raw](https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.list) |
-| [`rules/qi-direct.yml`](./rules/qi-direct.yml) | Clash / Mihomo Classical 规则集 | [Raw](https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.yml) |
+| [`rules/qi-direct.list`](./rules/qi-direct.list) | 自用直连规则列表（通用 / Mihomo `classical + text`） | [Raw](https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.list) |
 
 ---
 

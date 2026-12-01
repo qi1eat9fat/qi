@@ -206,8 +206,9 @@ rule-providers:
   qi-direct:
     type: http
     behavior: classical
-    url: 'https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.yml'
-    path: ./ruleset/qi-direct.yaml
+    format: text
+    url: 'https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.list'
+    path: ./ruleset/qi-direct.list
     interval: 86400
   icloud:
     type: http
