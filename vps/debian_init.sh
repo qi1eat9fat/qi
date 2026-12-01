@@ -23,7 +23,6 @@ SECONDARY_DNS_V4="8.8.8.8"
 PRIMARY_DNS_V6="2606:4700:4700::1111"
 SECONDARY_DNS_V6="2001:4860:4860::8888"
 NEW_HOSTNAME=""
-BBR_MODE="default"
 ENABLE_FAIL2BAN=true
 FAIL2BAN_EXTRA_PORT=""
 # --- SSH 相关配置 ---
@@ -139,16 +138,6 @@ is_container() {
     grep -q 'container=lxc\|container=docker' /proc/1/environ 2>/dev/null
 }
 
-compare_version() {
-    printf '%s\n' "$@" | sort -V | head -n1
-}
-
-is_kernel_version_ge() {
-    local required="$1" current
-    current=$(uname -r | grep -oP '^\d+\.\d+' || echo "0.0")
-    [[ "$(compare_version "$current" "$required")" = "$required" ]]
-}
-
 verify_privileges() {
     local checks=0
     [[ $EUID -eq 0 ]] && ((checks++))
@@ -180,18 +169,6 @@ verify_config() {
         record_verification "$component" "PASS" "已设置为 '${actual}'"
     else
         record_verification "$component" "FAIL" "期望 '${expected}'，实际 '${actual}'"
-    fi
-}
-
-verify_bbr() {
-    local current_cc=$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || echo "N/A")
-    local current_qdisc=$(sysctl -n net.core.default_qdisc 2>/dev/null || echo "N/A")
-    if [[ "$BBR_MODE" = "none" ]]; then
-        [[ "$current_cc" != "bbr" ]] && record_verification "BBR" "PASS" "已禁用" || record_verification "BBR" "WARN" "可能需要重启生效 (当前: ${current_cc})"
-    elif [[ "$current_cc" = "bbr" && "$current_qdisc" = "fq" ]]; then
-        record_verification "BBR" "PASS" "已启用 (${BBR_MODE}模式)"
-    else
-        record_verification "BBR" "FAIL" "配置异常: ${current_cc}/${current_qdisc}"
     fi
 }
 
@@ -259,7 +236,6 @@ run_verification() {
     [[ -n "$NEW_HOSTNAME" ]] && verify_config "主机名" "$NEW_HOSTNAME" "$(hostname)"
     verify_config "时区" "$TIMEZONE" "$(timedatectl show --property=Timezone --value 2>/dev/null || echo 'N/A')"
     verify_time_sync # [新增]
-    # verify_bbr
     verify_swap
     verify_dns
     local installed=0 total=0
@@ -295,10 +271,6 @@ ${BLUE}核心选项:${NC}
   --swap <size_mb>      设置Swap大小，'auto'/'0'
   --ip-dns <'主 备'>     设置IPv4 DNS
   --ip6-dns <'主 备'>    设置IPv6 DNS
-${BLUE}BBR选项:${NC}
-  --bbr                 启用默认BBR (默认)
-  --bbr-optimized       启用优化BBR (高配置)
-  --no-bbr              禁用BBR
 ${BLUE}安全选项:${NC}
   --fail2ban [port]     启用Fail2ban
   --no-fail2ban         禁用Fail2ban
@@ -307,7 +279,7 @@ ${BLUE}安全选项:${NC}
 ${BLUE}其他:${NC}
   -h, --help            显示帮助
   --non-interactive     非交互模式
-${GREEN}示例: $0 --bbr-optimized --ssh-port 2222${NC}
+${GREEN}示例: $0 --hostname my-vps --ssh-port 2222${NC}
 EOF
     exit 0
 }
@@ -321,9 +293,6 @@ parse_args() {
             --swap) SWAP_SIZE_MB="$2"; shift 2 ;;
             --ip-dns) read -r PRIMARY_DNS_V4 SECONDARY_DNS_V4 <<< "$2"; shift 2 ;;
             --ip6-dns) read -r PRIMARY_DNS_V6 SECONDARY_DNS_V6 <<< "$2"; shift 2 ;;
-            --bbr) BBR_MODE="default"; shift ;;
-            --bbr-optimized) BBR_MODE="optimized"; shift ;;
-            --no-bbr) BBR_MODE="none"; shift ;;
             --fail2ban) ENABLE_FAIL2BAN=true; [[ -n "${2:-}" && ! "$2" =~ ^- ]] && { FAIL2BAN_EXTRA_PORT="$2"; shift; }; shift ;;
             --no-fail2ban) ENABLE_FAIL2BAN=false; shift ;;
             --ssh-port) NEW_SSH_PORT="$2"; shift 2 ;;
@@ -507,54 +476,8 @@ configure_time_sync() {
     fi
 }
 
-configure_bbr() {
-    log "\n${YELLOW}=============== 5. BBR配置 ===============${NC}"
-    local config_file="/etc/sysctl.d/99-bbr.conf"
-    if [[ "$BBR_MODE" = "none" ]]; then
-        log "${BLUE}[INFO] 跳过BBR配置${NC}"
-        rm -f "$config_file"
-        sysctl -p >> "$LOG_FILE" 2>&1 || true
-        return
-    fi
-    if ! is_kernel_version_ge "4.9"; then
-        log "${RED}[ERROR] 内核版本过低 ($(uname -r))，需要4.9+${NC}"
-        return 1
-    fi
-    local mem_mb=$(free -m | awk '/^Mem:/{print $2}')
-    log "${BLUE}检测到内存: ${mem_mb}MB${NC}"
-    case "$BBR_MODE" in
-        "optimized")
-            log "${BLUE}配置优化BBR...${NC}"
-            if [[ $mem_mb -lt 1024 ]]; then
-                log "${YELLOW}[WARN] 内存较低，建议使用默认BBR模式${NC}"
-            fi
-            local rmem_wmem=$((mem_mb > 2048 ? 67108864 : mem_mb > 1024 ? 33554432 : 16777216))
-            local somaxconn=$((mem_mb > 2048 ? 32768 : mem_mb > 1024 ? 16384 : 8192))
-            cat > "$config_file" << EOF
-net.core.default_qdisc = fq
-net.ipv4.tcp_congestion_control = bbr
-net.core.rmem_max = ${rmem_wmem}
-net.core.wmem_max = ${rmem_wmem}
-net.core.somaxconn = ${somaxconn}
-net.ipv4.tcp_max_syn_backlog = ${somaxconn}
-net.ipv4.tcp_fin_timeout = 15
-net.ipv4.tcp_keepalive_time = 600
-EOF
-            ;;
-        *)
-            log "${BLUE}配置标准BBR...${NC}"
-            cat > "$config_file" << EOF
-net.core.default_qdisc = fq
-net.ipv4.tcp_congestion_control = bbr
-EOF
-            ;;
-    esac
-    sysctl -p "$config_file" >> "$LOG_FILE" 2>&1
-    log "${GREEN}✅ BBR配置完成${NC}"
-}
-
 configure_swap() {
-    log "\n${YELLOW}=============== 6. Swap配置 ===============${NC}"
+    log "\n${YELLOW}=============== 5. Swap配置 ===============${NC}"
     [[ "$SWAP_SIZE_MB" = "0" ]] && { log "${BLUE}Swap已禁用${NC}"; return; }
     local swap_mb
     if [[ "$SWAP_SIZE_MB" = "auto" ]]; then
@@ -601,7 +524,7 @@ configure_swap() {
 }
 
 configure_dns() {
-    log "\n${YELLOW}=============== 7. DNS配置 ===============${NC}"
+    log "\n${YELLOW}=============== 6. DNS配置 ===============${NC}"
     if (systemctl is-active --quiet cloud-init 2>/dev/null || [[ -d /etc/cloud ]]); then
         log "${YELLOW}[WARN] 云环境检测，DNS可能被覆盖${NC}"
     fi
@@ -628,7 +551,7 @@ EOF
 }
 
 configure_ssh() {
-    log "\n${YELLOW}=============== 8. SSH配置 ===============${NC}"
+    log "\n${YELLOW}=============== 7. SSH配置 ===============${NC}"
     
     [[ -z "$NEW_SSH_PORT" ]] && [[ "$non_interactive" = false ]] && { read -p "SSH端口 (留空跳过): " -r NEW_SSH_PORT < /dev/tty; }
     
@@ -667,7 +590,7 @@ configure_ssh() {
 }
 
 configure_fail2ban() {
-    log "\n${YELLOW}=============== 9. Fail2ban配置 ===============${NC}"
+    log "\n${YELLOW}=============== 8. Fail2ban配置 ===============${NC}"
     
     local ports=("22")
     [[ -n "$NEW_SSH_PORT" && "$NEW_SSH_PORT" =~ ^[0-9]+$ ]] && ports+=("$NEW_SSH_PORT")
@@ -709,7 +632,7 @@ EOF
 }
 
 system_update() {
-    log "\n${YELLOW}=============== 10. 系统更新 ===============${NC}"
+    log "\n${YELLOW}=============== 9. 系统更新 ===============${NC}"
     start_spinner "系统升级... "
     DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y -o Dpkg::Options::="--force-confold" >> "$LOG_FILE" 2>&1
     stop_spinner
@@ -734,7 +657,6 @@ main() {
         echo -e "主机名: ${NEW_HOSTNAME:-自动/交互}"
         echo -e "时区: ${TIMEZONE}"
         echo -e "Swap: ${SWAP_SIZE_MB}"
-        echo -e "BBR: ${BBR_MODE}"
         echo -e "DNS: ${PRIMARY_DNS_V4}, ${SECONDARY_DNS_V4}"
         echo -e "Fail2ban: ${ENABLE_FAIL2BAN}"
         [[ -n "$NEW_SSH_PORT" ]] && echo -e "SSH端口: ${NEW_SSH_PORT}"
@@ -757,7 +679,6 @@ main() {
     configure_hostname
     configure_timezone
     configure_time_sync # [新增]
-    # configure_bbr
     configure_swap
     configure_dns
     

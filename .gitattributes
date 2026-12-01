@@ -1,0 +1,13 @@
+# 统一文本文件换行符为 LF，避免脚本在 Linux 环境下因 CRLF 报错
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.list text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+
+# iOS Scripting 归档包为 ZIP 二进制文件
+*.scripting binary

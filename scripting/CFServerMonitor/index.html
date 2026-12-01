@@ -5,7 +5,7 @@
     <title>导入CF 服务器监控脚本</title>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <script>
-        // 自动对中文文件名做 URL 编码，再拼装成 Scripting 导入协议
+        // 对脚本 Raw 地址做 URL 编码，并拼装成 Scripting 导入协议
         const rawUrl = encodeURI("https://raw.githubusercontent.com/qi1eat9fat/qi/main/scripting/CF-Server-Monitor.scripting");
         const importLink = "scripting://import_scripts?urls=" + encodeURIComponent(JSON.stringify([rawUrl]));
 

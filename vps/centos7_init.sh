@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# 完整系统配置脚本
-# 功能：通过命令行参数设置hostname和SSH公钥
+# CentOS 7 系统初始化脚本
+# 功能：通过命令行参数设置 hostname 和 SSH 公钥登录
 
 set -e  # 遇到错误立即退出
 
@@ -11,10 +11,6 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
-
-# 默认值（可选）
-DEFAULT_HOSTNAME="qi"
-DEFAULT_SSH_KEY=""
 
 # 变量
 NEW_HOSTNAME=""
@@ -66,14 +62,29 @@ parse_arguments() {
     while [[ $# -gt 0 ]]; do
         case $1 in
             -h|--hostname)
+                if [[ -z "${2:-}" ]]; then
+                    log_error "选项 $1 缺少参数"
+                    show_usage
+                    exit 1
+                fi
                 NEW_HOSTNAME="$2"
                 shift 2
                 ;;
             -k|--key)
+                if [[ -z "${2:-}" ]]; then
+                    log_error "选项 $1 缺少参数"
+                    show_usage
+                    exit 1
+                fi
                 SSH_PUBLIC_KEY="$2"
                 shift 2
                 ;;
             -f|--key-file)
+                if [[ -z "${2:-}" ]]; then
+                    log_error "选项 $1 缺少参数"
+                    show_usage
+                    exit 1
+                fi
                 if [[ -f "$2" ]]; then
                     SSH_PUBLIC_KEY=$(cat "$2")
                     log_info "从文件读取公钥: $2"
@@ -105,8 +116,8 @@ validate_arguments() {
         log_error "必须提供hostname参数"
         valid=false
     else
-        # 简单的hostname验证
-        if ! [[ "$NEW_HOSTNAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]$ ]]; then
+        # hostname 格式验证（支持 1-63 位字母、数字和连字符，不能以连字符开头或结尾）
+        if ! [[ "$NEW_HOSTNAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]; then
             log_error "无效的hostname格式: $NEW_HOSTNAME"
             log_error "hostname只能包含字母、数字和连字符，不能以连字符开头或结尾"
             valid=false
@@ -199,7 +210,7 @@ setup_ssh_keys() {
     fi
     
     # 添加公钥到authorized_keys
-    if ! grep -q "$SSH_PUBLIC_KEY" "$auth_file" 2>/dev/null; then
+    if ! grep -Fq -- "$SSH_PUBLIC_KEY" "$auth_file" 2>/dev/null; then
         echo "$SSH_PUBLIC_KEY" >> "$auth_file"
         log_info "公钥已添加到: $auth_file"
     else
@@ -218,10 +229,10 @@ setup_ssh_keys() {
 backup_ssh_config() {
     local backup_file="/etc/ssh/sshd_config.backup.$(date +%Y%m%d_%H%M%S)"
     if cp /etc/ssh/sshd_config "$backup_file"; then
-        log_info "SSH配置文件已备份到: $backup_file"
+        log_info "SSH配置文件已备份到: $backup_file" >&2
         echo "$backup_file"
     else
-        log_error "SSH配置文件备份失败"
+        log_error "SSH配置文件备份失败" >&2
         exit 1
     fi
 }
@@ -233,7 +244,8 @@ configure_ssh_security() {
     log_info "配置SSH安全设置..."
     
     # 创建临时配置文件
-    local temp_config=$(mktemp)
+    local temp_config
+    temp_config=$(mktemp)
     
     # 读取原配置并修改
     while IFS= read -r line; do
@@ -252,7 +264,7 @@ configure_ssh_security() {
                 ;;
             "#PermitRootLogin"*|"PermitRootLogin"*)
                 echo "# $line - Modified by script $(date +%Y%m%d)" >> "$temp_config"
-                echo "PermitRootLogin without-password" >> "$temp_config"
+                echo "PermitRootLogin prohibit-password" >> "$temp_config"
                 ;;
             "#ChallengeResponseAuthentication"*|"ChallengeResponseAuthentication"*)
                 echo "# $line - Modified by script $(date +%Y%m%d)" >> "$temp_config"
@@ -268,9 +280,19 @@ configure_ssh_security() {
         esac
     done < "$sshd_config"
     
-    # 添加缺失的配置
-    grep -q "AuthorizedKeysFile" "$temp_config" || echo "AuthorizedKeysFile .ssh/authorized_keys" >> "$temp_config"
-    grep -q "Protocol" "$temp_config" || echo "Protocol 2" >> "$temp_config"
+    # 补充缺失的关键配置（仅检测未注释的有效配置行）
+    grep -Eq '^[[:space:]]*PasswordAuthentication[[:space:]]+' "$temp_config" || echo "PasswordAuthentication no" >> "$temp_config"
+    grep -Eq '^[[:space:]]*PubkeyAuthentication[[:space:]]+' "$temp_config" || echo "PubkeyAuthentication yes" >> "$temp_config"
+    grep -Eq '^[[:space:]]*PermitEmptyPasswords[[:space:]]+' "$temp_config" || echo "PermitEmptyPasswords no" >> "$temp_config"
+    grep -Eq '^[[:space:]]*PermitRootLogin[[:space:]]+' "$temp_config" || echo "PermitRootLogin prohibit-password" >> "$temp_config"
+    grep -Eq '^[[:space:]]*AuthorizedKeysFile[[:space:]]+' "$temp_config" || echo "AuthorizedKeysFile .ssh/authorized_keys" >> "$temp_config"
+
+    # 替换前先校验语法，防止写入损坏配置
+    if ! sshd -t -f "$temp_config" > /dev/null 2>&1; then
+        rm -f "$temp_config"
+        log_error "生成的SSH配置语法有误，已取消修改"
+        exit 1
+    fi
 
     # 替换原配置文件
     mv "$temp_config" "$sshd_config"
@@ -367,7 +389,8 @@ main() {
     check_root
     
     # 执行配置步骤
-    local backup_file=$(backup_ssh_config)
+    local backup_file
+    backup_file=$(backup_ssh_config)
     set_hostname
     setup_ssh_keys
     configure_ssh_security
