@@ -7,7 +7,7 @@ log-level: warning
 unified-delay: true
 tcp-concurrent: true
 ipv6: true
-external-controller: '127.0.0.1:9090'
+external-controller: '0.0.0.0:9090'
 external-ui: './webroot/Zash/'
 external-ui-url: 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip'
 
@@ -147,37 +147,59 @@ dns:
       - 240.0.0.0/4
       - 0.0.0.0/32
 
+proxies:
+  - name: DNS_Hijack
+    type: dns
+
+proxy-providers:
+  mihomo:
+    type: http
+    # 本地部署时由 update_sub.sh 自动替换为你的私人订阅链接（请勿提交真实 Token 到公开仓库）
+    url: '__SUB_URL__'
+    path: ./proxies/mihomo.yaml
+    interval: 86400
+    proxy: DIRECT
+    health-check:
+      enable: false
+    header:
+      User-Agent:
+        - 'clash.meta'
+
 proxy-groups:
   - name: 手动切换
     type: select
     proxies:
       - 机场备用
-    include-all: true
-    exclude-filter: "(?i)pokemon|DNS_Hijack"
+    use:
+      - mihomo
+    exclude-filter: "(?i)pokemon"
     icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Static.png'
 
   - name: 全球加速
     type: select
     proxies:
       - 机场备用
-    include-all: true
-    exclude-filter: "(?i)pokemon|DNS_Hijack"
+    use:
+      - mihomo
+    exclude-filter: "(?i)pokemon"
     icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Global.png'
 
   - name: 国际媒体
     type: select
     proxies:
       - 机场备用
-    include-all: true
-    exclude-filter: "(?i)pokemon|DNS_Hijack"
+    use:
+      - mihomo
+    exclude-filter: "(?i)pokemon"
     icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Streaming.png'
 
   - name: 人工智能
     type: select
     proxies:
       - 机场备用
-    include-all: true
-    exclude-filter: "(?i)pokemon|DNS_Hijack"
+    use:
+      - mihomo
+    exclude-filter: "(?i)pokemon"
     icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/OpenAI.png'
 
   - name: 苹果服务
@@ -185,13 +207,15 @@ proxy-groups:
     proxies:
       - DIRECT
       - 机场备用
-    include-all: true
-    exclude-filter: "(?i)pokemon|DNS_Hijack"
+    use:
+      - mihomo
+    exclude-filter: "(?i)pokemon"
     icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Apple.png'
 
   - name: 机场备用
     type: select
-    include-all: true
+    use:
+      - mihomo
     filter: "(?i)pokemon"
     icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Static.png'
 
