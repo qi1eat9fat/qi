@@ -17,8 +17,8 @@
 
 | 文件 | 用途 | Raw 链接 |
 | --- | --- | --- |
-| `rules/qi-direct.list` | 通用直连规则列表 | `https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.list` |
-| `rules/qi-direct.yml` | Clash / Mihomo Classical 规则集 | `https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.yml` |
+| [`rules/qi-direct.list`](./rules/qi-direct.list) | 通用直连规则列表 | [Raw](https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.list) |
+| [`rules/qi-direct.yml`](./rules/qi-direct.yml) | Clash / Mihomo Classical 规则集 | [Raw](https://raw.githubusercontent.com/qi1eat9fat/qi/main/rules/qi-direct.yml) |
 
 ---
 
@@ -37,8 +37,8 @@
 
 | 文件 | 说明 | Raw 链接 |
 | --- | --- | --- |
-| `substore/clash.yml` | Mihomo (Clash.Meta) 配置模板（含 TUN、Fake-IP DNS、分流规则） | `https://raw.githubusercontent.com/qi1eat9fat/qi/main/substore/clash.yml` |
-| `substore/sort_config.js` | Sub-Store 脚本：将 `proxies` 移至 `dns` 后并修复 Emoji 转义 | `https://raw.githubusercontent.com/qi1eat9fat/qi/main/substore/sort_config.js` |
+| [`substore/clash.yml`](./substore/clash.yml) | Mihomo (Clash.Meta) 配置模板（含 TUN、Fake-IP DNS、分流规则） | [Raw](https://raw.githubusercontent.com/qi1eat9fat/qi/main/substore/clash.yml) |
+| [`substore/sort_config.js`](./substore/sort_config.js) | Sub-Store 脚本：将 `proxies` 移至 `dns` 后并修复 Emoji 转义 | [Raw](https://raw.githubusercontent.com/qi1eat9fat/qi/main/substore/sort_config.js) |
 
 ---
 
