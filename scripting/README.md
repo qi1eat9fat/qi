@@ -8,4 +8,4 @@
 | --- | --- | --- | --- | --- |
 | 中国联通 | v1.0.0 | 中国联通余量 / 话费信息小组件 | ByteValley | [点我导入](https://qi1eat9fat.github.io/qi/scripting/ChinaUnicom/) |
 | CF 服务器监控 | v1.1.4 | 监控服务器 CPU、内存、硬盘、流量与三网延迟 | CF-Server-Monitor | [点我导入](https://qi1eat9fat.github.io/qi/scripting/CFServerMonitor/) |
-| Loon Radar | v1.0.4 | 极简现代大号 Loon 面板（5 分组策略、5 节点测速、分流 IP/流媒体/AI 检测） | LoonRadar 自改版 | [点我导入](https://qi1eat9fat.github.io/qi/scripting/LoonRadar/) |
+| Loon Radar | v1.0.5 | 极简现代大号 Loon 面板（5 分组策略、5 节点测速、分流 IP/流媒体/AI 检测） | LoonRadar 自改版 | [点我导入](https://qi1eat9fat.github.io/qi/scripting/LoonRadar/) |
