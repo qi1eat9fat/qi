@@ -3,9 +3,11 @@ redir-port: 7891
 tproxy-port: 1536
 allow-lan: true
 mode: rule
-log-level: warning
+log-level: error
 unified-delay: true
 tcp-concurrent: true
+keep-alive-idle: 15
+keep-alive-interval: 15
 ipv6: true
 external-controller: '0.0.0.0:9090'
 external-ui: './webroot/Zash/'
@@ -166,9 +168,21 @@ proxy-providers:
         - 'clash.meta'
 
 proxy-groups:
+  - name: 自动容灾
+    type: fallback
+    url: 'https://www.gstatic.com/generate_204'
+    interval: 180
+    timeout: 3000
+    lazy: true
+    use:
+      - mihomo
+    exclude-filter: "(?i)pokemon"
+    icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Available.png'
+
   - name: 手动切换
     type: select
     proxies:
+      - 自动容灾
       - 机场备用
     use:
       - mihomo
@@ -178,6 +192,7 @@ proxy-groups:
   - name: 全球加速
     type: select
     proxies:
+      - 自动容灾
       - 机场备用
     use:
       - mihomo
@@ -187,6 +202,7 @@ proxy-groups:
   - name: 国际媒体
     type: select
     proxies:
+      - 自动容灾
       - 机场备用
     use:
       - mihomo
@@ -196,6 +212,7 @@ proxy-groups:
   - name: 人工智能
     type: select
     proxies:
+      - 自动容灾
       - 机场备用
     use:
       - mihomo
@@ -222,6 +239,7 @@ proxy-groups:
   - name: 兜底分流
     type: select
     proxies:
+      - 自动容灾
       - 全球加速
       - 手动切换
       - 机场备用
