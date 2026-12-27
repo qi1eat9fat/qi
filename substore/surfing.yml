@@ -85,7 +85,7 @@ dns:
   use-system-hosts: true
   respect-rules: true
   cache-algorithm: arc
-  enhanced-mode: fake-ip
+  enhanced-mode: redir-host
   fake-ip-filter-mode: blacklist
   fake-ip-range: 198.18.0.0/16
   # 使用 RFC 5180 基准测试网段，避开 Surfing 默认 intranet6 中的 fc00::/7 绕过规则
